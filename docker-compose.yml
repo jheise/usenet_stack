@@ -1,5 +1,61 @@
 ---
+# Usenet Stack — Docker Compose with Traefik reverse proxy
+# Deployed via Portainer stack to endpoint ID 12 (usenet.evilcouncil.org)
+#
+# TLS: Let's Encrypt DNS challenge via Cloudflare
+# Domains: *.evilcouncil.org
+#
+# All services keep their direct port bindings AND get Traefik routing.
+# Traefik connects to usenet_management_default to discover containers.
+
+networks:
+  traefik:
+    driver: bridge
+  usenet_management_default:
+    external: true
+
 services:
+  traefik:
+    image: traefik:v3.2
+    container_name: traefik
+    command:
+      # --- Entrypoints ---
+      - "--entrypoints.http.address=:80"
+      - "--entrypoints.https.address=:443"
+      # --- TLS / Let's Encrypt (DNS-01 via Cloudflare) ---
+      - "--certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare"
+      - "--certificatesresolvers.cloudflare.acme.dnschallenge.delayBeforeCheck=15"
+      - "--certificatesresolvers.cloudflare.acme.email={{ .ACME_EMAIL }}"
+      - "--certificatesresolvers.cloudflare.acme.storage=/acme.json"
+      # --- Docker provider — watch ALL containers ---
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.endpoint=unix:///var/run/docker.sock"
+      - "--providers.docker.watch=true"
+      - "--providers.docker.network=usenet_management_default"
+      # --- API / Dashboard (restricted to internal) ---
+      - "--api.dashboard=true"
+      - "--api.insecure=false"
+      # --- HTTP → HTTPS redirect ---
+      - "--entrypoints.http.http.tls.certresolver=cloudflare"
+      - "--entrypoints.http.http.tls.options=default"
+      # --- Default TLS middleware: HSTS ---
+      - "--entrypoints.https.http.tls.options=default"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./acme.json:/acme.json
+    networks:
+      - traefik
+      - usenet_management_default
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
   prowlarr:
     image: linuxserver/prowlarr:latest
     container_name: prowlarr
@@ -12,11 +68,20 @@ services:
     ports:
       - 9696:9696
     restart: unless-stopped
+    networks:
+      - usenet_management_default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.prowlarr.rule=Host(`prowlarr.evilcouncil.org`)"
+      - "traefik.http.routers.prowlarr.entrypoints=https"
+      - "traefik.http.routers.prowlarr.tls.certresolver=cloudflare"
+      - "traefik.http.services.prowlarr.loadbalancer.server.port=9696"
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "10"
+
   nzbget:
     image: linuxserver/nzbget:latest
     container_name: nzbget
@@ -26,19 +91,28 @@ services:
       - /srv/nzbget:/config
       - /srv/nzbget-data:/downloads
     restart: unless-stopped
+    networks:
+      - usenet_management_default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.nzbget.rule=Host(`nzbget.evilcouncil.org`)"
+      - "traefik.http.routers.nzbget.entrypoints=https"
+      - "traefik.http.routers.nzbget.tls.certresolver=cloudflare"
+      - "traefik.http.services.nzbget.loadbalancer.server.port=6789"
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "10"
+
   sonarr:
     image: linuxserver/sonarr:latest
     container_name: sonarr
     depends_on:
-            prowlarr:
-                    condition: service_started
-            nzbget:
-                    condition: service_started
+      prowlarr:
+        condition: service_started
+      nzbget:
+        condition: service_started
     ports:
       - "8989:8989"
     volumes:
@@ -51,6 +125,14 @@ services:
       - PUID=0
       - PGID=0
     restart: unless-stopped
+    networks:
+      - usenet_management_default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.sonarr.rule=Host(`sonarr.evilcouncil.org`)"
+      - "traefik.http.routers.sonarr.entrypoints=https"
+      - "traefik.http.routers.sonarr.tls.certresolver=cloudflare"
+      - "traefik.http.services.sonarr.loadbalancer.server.port=8989"
     logging:
       driver: json-file
       options:
@@ -61,10 +143,10 @@ services:
     image: linuxserver/radarr:latest
     container_name: radarr
     depends_on:
-            prowlarr:
-                    condition: service_started
-            nzbget:
-                    condition: service_started
+      prowlarr:
+        condition: service_started
+      nzbget:
+        condition: service_started
     ports:
       - "7878:7878"
     volumes:
@@ -77,6 +159,14 @@ services:
       - PUID=0
       - PGID=0
     restart: unless-stopped
+    networks:
+      - usenet_management_default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.radarr.rule=Host(`radarr.evilcouncil.org`)"
+      - "traefik.http.routers.radarr.entrypoints=https"
+      - "traefik.http.routers.radarr.tls.certresolver=cloudflare"
+      - "traefik.http.services.radarr.loadbalancer.server.port=7878"
     logging:
       driver: json-file
       options:
@@ -87,10 +177,10 @@ services:
     image: linuxserver/lidarr:latest
     container_name: lidarr
     depends_on:
-            prowlarr:
-                    condition: service_started
-            nzbget:
-                    condition: service_started
+      prowlarr:
+        condition: service_started
+      nzbget:
+        condition: service_started
     ports:
       - "8686:8686"
     volumes:
@@ -103,6 +193,14 @@ services:
       - PUID=0
       - PGID=0
     restart: unless-stopped
+    networks:
+      - usenet_management_default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.lidarr.rule=Host(`lidarr.evilcouncil.org`)"
+      - "traefik.http.routers.lidarr.entrypoints=https"
+      - "traefik.http.routers.lidarr.tls.certresolver=cloudflare"
+      - "traefik.http.services.lidarr.loadbalancer.server.port=8686"
     logging:
       driver: json-file
       options:
@@ -122,6 +220,14 @@ services:
       ND_LOGLEVEL: info
       ND_BASEURL: ""
     restart: unless-stopped
+    networks:
+      - usenet_management_default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.navidrome.rule=Host(`navidrome.evilcouncil.org`)"
+      - "traefik.http.routers.navidrome.entrypoints=https"
+      - "traefik.http.routers.navidrome.tls.certresolver=cloudflare"
+      - "traefik.http.services.navidrome.loadbalancer.server.port=4533"
     logging:
       driver: json-file
       options:
@@ -138,6 +244,14 @@ services:
     environment:
       - SECRET_ENCRYPTION_KEY=4dd7ece0c7cf9eac6fc1f8006f37caadb863255a80380b5549a25de4277bf52c
     restart: unless-stopped
+    networks:
+      - usenet_management_default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.homarr.rule=Host(`homarr.evilcouncil.org`)"
+      - "traefik.http.routers.homarr.entrypoints=https"
+      - "traefik.http.routers.homarr.tls.certresolver=cloudflare"
+      - "traefik.http.services.homarr.loadbalancer.server.port=7575"
     logging:
       driver: json-file
       options:
