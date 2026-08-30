@@ -25,7 +25,7 @@ services:
       # --- TLS / Let's Encrypt (DNS-01 via Cloudflare) ---
       - "--certificatesresolvers.cloudflare.acme.dnschallenge.provider=cloudflare"
       - "--certificatesresolvers.cloudflare.acme.dnschallenge.delayBeforeCheck=15"
-      - "--certificatesresolvers.cloudflare.acme.email={{ .ACME_EMAIL }}"
+      - "--certificatesresolvers.cloudflare.acme.email=j.heise@gmail.com"
       - "--certificatesresolvers.cloudflare.acme.storage=/acme.json"
       # --- Docker provider — watch ALL containers ---
       - "--providers.docker.exposedbydefault=false"
@@ -40,6 +40,8 @@ services:
       - "--entrypoints.http.http.tls.options=default"
       # --- Default TLS middleware: HSTS ---
       - "--entrypoints.https.http.tls.options=default"
+    environment:
+      - CF_DNS_API_TOKEN=0JT71Qe61lpC5eZ39Mun23Nswn3BxqAPXrqgt9AO
     ports:
       - "80:80"
       - "443:443"
