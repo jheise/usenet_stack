@@ -41,7 +41,7 @@ services:
       # --- Default TLS middleware: HSTS ---
       - "--entrypoints.https.http.tls.options=default"
     environment:
-      - CF_DNS_API_TOKEN=0JT71Qe61lpC5eZ39Mun23Nswn3BxqAPXrqgt9AO
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
     ports:
       - "80:80"
       - "443:443"
@@ -59,7 +59,7 @@ services:
         max-file: "5"
 
   prowlarr:
-    image: linuxserver/prowlarr:latest
+    image: linuxserver/prowlarr:3.1.0
     container_name: prowlarr
     environment:
       - PUID=1000
@@ -85,7 +85,7 @@ services:
         max-file: "10"
 
   nzbget:
-    image: linuxserver/nzbget:latest
+    image: linuxserver/nzbget:v26.3
     container_name: nzbget
     ports:
       - 6789:6789
@@ -108,7 +108,7 @@ services:
         max-file: "10"
 
   sonarr:
-    image: linuxserver/sonarr:latest
+    image: linuxserver/sonarr:4.0.20
     container_name: sonarr
     depends_on:
       prowlarr:
@@ -142,7 +142,7 @@ services:
         max-file: "10"
 
   radarr:
-    image: linuxserver/radarr:latest
+    image: linuxserver/radarr:7.0.3
     container_name: radarr
     depends_on:
       prowlarr:
@@ -176,7 +176,7 @@ services:
         max-file: "10"
 
   lidarr:
-    image: linuxserver/lidarr:latest
+    image: linuxserver/lidarr:3.1.6
     container_name: lidarr
     depends_on:
       prowlarr:
@@ -210,7 +210,7 @@ services:
         max-file: "10"
 
   navidrome:
-    image: deluan/navidrome:latest
+    image: deluan/navidrome:0.65.0
     container_name: navidrome
     ports:
       - "4533:4533"
@@ -236,26 +236,4 @@ services:
         max-size: "10m"
         max-file: "10"
 
-  homarr:
-    image: ghcr.io/homarr-labs/homarr:latest
-    container_name: homarr
-    ports:
-      - "7575:7575"
-    volumes:
-      - /srv/homarr:/appdata
-    environment:
-      - SECRET_ENCRYPTION_KEY=4dd7ece0c7cf9eac6fc1f8006f37caadb863255a80380b5549a25de4277bf52c
-    restart: unless-stopped
-    networks:
-      - usenet_management_default
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.homarr.rule=Host(`homarr.evilcouncil.org`)"
-      - "traefik.http.routers.homarr.entrypoints=https"
-      - "traefik.http.routers.homarr.tls.certresolver=cloudflare"
-      - "traefik.http.services.homarr.loadbalancer.server.port=7575"
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "10"
+

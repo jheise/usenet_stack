@@ -1,0 +1,4 @@
+# Secrets — never commit
+acme.json
+.env
+.env.*
