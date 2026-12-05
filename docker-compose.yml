@@ -16,7 +16,7 @@ networks:
 
 services:
   traefik:
-    image: traefik:v3.2
+    image: traefik:v3.7
     container_name: traefik
     command:
       # --- Entrypoints ---
