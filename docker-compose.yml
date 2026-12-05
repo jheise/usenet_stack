@@ -85,7 +85,7 @@ services:
         max-file: "10"
 
   nzbget:
-    image: linuxserver/nzbget:v26.3
+    image: linuxserver/nzbget:v26.3-ls275
     container_name: nzbget
     ports:
       - 6789:6789
