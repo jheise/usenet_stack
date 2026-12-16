@@ -176,7 +176,7 @@ services:
         max-file: "10"
 
   lidarr:
-    image: linuxserver/lidarr:3.1.6.5079-ls53
+    image: linuxserver/lidarr:3.1.6
     container_name: lidarr
     depends_on:
       prowlarr:
@@ -203,7 +203,8 @@ services:
       - "traefik.http.routers.lidarr.entrypoints=https"
       - "traefik.http.routers.lidarr.tls.certresolver=cloudflare"
       - "traefik.http.services.lidarr.loadbalancer.server.port=8686"
-      # WUD false positive: tag 8.1.2135 is a stale 2021 legacy image (Lidarr v0.8 era)
+      # WUD: track stable 3-part SemVer tags only and exclude stale 2021 typo tag 8.1.2135 (v0.8 era)
+      - 'wud.tag.include=^\d+\.\d+\.\d+$'
       - 'wud.tag.exclude=^8\.1\.2135$'
     logging:
       driver: json-file
